@@ -8,33 +8,36 @@ email:
   smtpPort: "587"
   templates:
     daily_rubbish_reminder:
-      subject: "Morg'n is wieda Müll - rausstella ned vagess'n!"
-      templateContent: |
-        Griaß di,
-
-        morg'n is wieda so weit: Da Muawaga rollt durch d'Gassn!
-
-        {events}
-
-        Drum: Stell dei Tonn bittschön heit no raus - ned dass da Krempl liegnbleibt.
-
-        Scheen'n Dank und a guad's Nächtle!
-
-        Pfiat di  
-        Dei RausDamit-Team
-
-    weekly_rubbish_reminder:
-      subject: "Dei Müllplan für d'Woch - damits koa Sauerei gibt!"
+      subject: "Morgen is Müllabfuhr - bittschee Tonn rausstelln"
       templateContent: |
         Servus,
 
-        do is da Müllfahrplan für de nächste Woch - damit koana mit'm Krempl daheim sitz'n bleibt:
+        nur a kurze Erinnerung: morgen kimmt d'Müllabfuhr vorbei.
+
+        Des betrifft folgende Tonnen:
+        {events}
+
+        Stell bittschee de passenden Tonnen heut no rechtzeitig raus, damit's morgen reibungslos klappt.
+
+        Vergelt's Gott und an scheena Abend!
+
+        Liabe Grüaß
+        Dei RausDamit-Team
+
+    weekly_rubbish_reminder:
+      subject: "Müllabfuhr in da Woch - kurzer Überblick"
+      templateContent: |
+        Servus,
+
+        damit'd für de nächste Woch guad vorbereitet bist, do host an Überblick über de Müllabholungen:
 
         {events}
 
-        Schau einfach, wos o'dra is und stell die richtign Tonn raus - dann basst des!
+        Schau am besten kurz drüber, dann woaßt glei, welche Tonn wann dran is. So bleibt ois sauber und g'ordnet.
 
-        Pfiat di  
+        Dank da fürs Mitmachn und a guade Woch!
+
+        Liabe Grüaß
         Dei RausDamit-Team
 
     replace_calendar_reminder:
