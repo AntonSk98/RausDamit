@@ -1,4 +1,4 @@
-FROM golang:1.24.5 AS builder
+FROM golang:1.27.5 AS builder
 WORKDIR /app
 COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o raus-damit .
