@@ -1,0 +1,157 @@
+package repository
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"raus-damit/config"
+	"testing"
+	"time"
+)
+
+var testColumns = config.CalendarColumns{
+	City: "ort", District: "ortsteil", Location: "standort", Fraction: "fraktion", Date: "termin",
+}
+
+const (
+	calendarHeader = "ort,ortsteil,standort,fraktion,termin\n"
+	oldCalendar    = calendarHeader + "Munich,Central,Home,Paper,25.12.2026\n"
+	newCalendar    = calendarHeader + "Munich,Central,Home,Glass,26.12.2026\n"
+)
+
+func calendarConfig(path string) *config.Config {
+	return &config.Config{Calendar: path, CalendarColumns: testColumns}
+}
+
+func eventsOn(repo *RubbishEventRepository, day int) []RubbishEvent {
+	date := time.Date(2026, time.December, day, 0, 0, 0, 0, time.UTC)
+	return repo.Find(date, date)
+}
+
+func TestCalendarLoadsConfiguredColumnsInAnyOrder(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "calendar.csv")
+	csv := "termin,fraktion,standort,ortsteil,ort,extra\n25.12.2026,Paper,Home,Central,Munich,value\n"
+	if err := os.WriteFile(path, []byte(csv), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	events := eventsOn(NewRubbishEventRepository(calendarConfig(path)), 25)
+	if len(events) != 1 || events[0].City != "Munich" || events[0].Fraction != "Paper" {
+		t.Fatalf("unexpected collection events: %+v", events)
+	}
+}
+
+func TestMissingOrInvalidCalendarCanBeUploaded(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		existing string
+	}{
+		{name: "missing calendar"},
+		{name: "invalid calendar", existing: calendarHeader + "\"unterminated"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "calendar.csv")
+			if tc.existing != "" {
+				if err := os.WriteFile(path, []byte(tc.existing), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			repo := NewRubbishEventRepository(calendarConfig(path))
+			if len(eventsOn(repo, 25)) != 0 {
+				t.Fatal("expected no collection events")
+			}
+			if err := repo.Replace([]byte(oldCalendar)); err != nil {
+				t.Fatalf("upload failed: %v", err)
+			}
+			if len(eventsOn(repo, 25)) != 1 {
+				t.Fatal("uploaded calendar was not activated")
+			}
+		})
+	}
+}
+
+func TestUploadedCalendarReplacesExistingCalendarAndSurvivesRestart(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "calendar.csv")
+	if err := os.WriteFile(path, []byte(oldCalendar), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cfg := calendarConfig(path)
+	repo := NewRubbishEventRepository(cfg)
+	if err := repo.Replace([]byte(newCalendar)); err != nil {
+		t.Fatalf("upload failed: %v", err)
+	}
+
+	for _, current := range []*RubbishEventRepository{repo, NewRubbishEventRepository(cfg)} {
+		events := eventsOn(current, 26)
+		if len(eventsOn(current, 25)) != 0 || len(events) != 1 || events[0].Fraction != "Glass" {
+			t.Fatalf("expected the new calendar, got %+v", events)
+		}
+	}
+}
+
+func TestInvalidUploadsKeepExistingCalendar(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		csv  string
+	}{
+		{"missing required column", "ort,ortsteil,standort,fraktion\nMunich,Central,Home,Paper\n"},
+		{"different capitalization", "ORT,ortsteil,standort,fraktion,termin\nMunich,Central,Home,Paper,25.12.2026\n"},
+		{"invalid date", calendarHeader + "Munich,Central,Home,Paper,invalid\n"},
+		{"malformed CSV", calendarHeader + "\"unterminated"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "calendar.csv")
+			if err := os.WriteFile(path, []byte(oldCalendar), 0600); err != nil {
+				t.Fatal(err)
+			}
+			cfg := calendarConfig(path)
+			repo := NewRubbishEventRepository(cfg)
+			if err := repo.Replace([]byte(tc.csv)); !errors.Is(err, ErrInvalidCalendar) {
+				t.Fatalf("expected invalid calendar error, got %v", err)
+			}
+			for _, current := range []*RubbishEventRepository{repo, NewRubbishEventRepository(cfg)} {
+				events := eventsOn(current, 25)
+				if len(events) != 1 || events[0].Fraction != "Paper" {
+					t.Fatalf("existing calendar was not preserved: %+v", events)
+				}
+			}
+		})
+	}
+}
+
+func TestCalendarColumnNamesCanBeConfigured(t *testing.T) {
+	columns := config.CalendarColumns{City: "city", District: "district", Location: "location", Fraction: "type", Date: "date"}
+	csv := "city,district,location,type,date\nMunich,Central,Home,Paper,25.12.2026\n"
+	path := filepath.Join(t.TempDir(), "calendar.csv")
+	if err := os.WriteFile(path, []byte(csv), 0600); err != nil {
+		t.Fatal(err)
+	}
+	repo := NewRubbishEventRepository(&config.Config{Calendar: path, CalendarColumns: columns})
+	events := eventsOn(repo, 25)
+	if len(events) != 1 || events[0].City != "Munich" {
+		t.Fatalf("unexpected events: %+v", events)
+	}
+}
+
+func TestFailedUploadKeepsCurrentReminders(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "data")
+	if err := os.Mkdir(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "calendar.csv")
+	if err := os.WriteFile(path, []byte(oldCalendar), 0600); err != nil {
+		t.Fatal(err)
+	}
+	repo := NewRubbishEventRepository(calendarConfig(path))
+	if err := os.Rename(dir, filepath.Join(root, "unavailable")); err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.Replace([]byte(newCalendar)); err == nil {
+		t.Fatal("expected the upload to report a storage error")
+	}
+	events := eventsOn(repo, 25)
+	if len(events) != 1 || events[0].Fraction != "Paper" {
+		t.Fatalf("expected current reminders to remain available, got %+v", events)
+	}
+}

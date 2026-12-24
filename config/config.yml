@@ -1,5 +1,14 @@
 timezone: Europe/Berlin
-calendar: ${CALENDAR}
+calendar: /data/calendar.csv
+calendarColumns:
+  city: ort
+  district: ortsteil
+  location: standort
+  fraction: fraktion
+  date: termin
+telegram:
+  token: "${TELEGRAM_BOT_TOKEN}"
+  userId: "${TELEGRAM_USER_ID}"
 email:
   from: ${SENDER}
   recipients: ${RECIPIENTS}

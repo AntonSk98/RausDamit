@@ -43,7 +43,9 @@ jobs:
             docker run -d \
               --name raus-damit \
               --restart unless-stopped \
-              -e CALENDAR="${{ secrets.CALENDAR }}" \
+              --mount source=raus-damit-data,target=/data \
+              -e TELEGRAM_BOT_TOKEN="${{ secrets.TELEGRAM_BOT_TOKEN }}" \
+              -e TELEGRAM_USER_ID="${{ secrets.TELEGRAM_USER_ID }}" \
               -e SENDER="${{ secrets.SENDER }}" \
               -e RECIPIENTS="${{ secrets.RECIPIENTS }}" \
               -e EMAIL_PASSWORD="${{ secrets.EMAIL_PASSWORD }}" \

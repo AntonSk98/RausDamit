@@ -1,11 +1,13 @@
 package main
 
 import (
+	"context"
 	"log"
 	"os"
 	"raus-damit/config"
 	"raus-damit/repository"
 	"raus-damit/service"
+	"raus-damit/telegram"
 	"time"
 
 	"github.com/avast/retry-go"
@@ -15,6 +17,10 @@ import (
 func main() {
 	configuration := config.LoadConfig(os.Getenv("CONFIG_PATH"))
 	rubbishEventRepository := repository.NewRubbishEventRepository(configuration)
+	telegramBot, err := telegram.New(configuration.Telegram, rubbishEventRepository)
+	if err != nil {
+		log.Fatal(err)
+	}
 	notificationService := service.NewNotificationService(configuration)
 	rubbishEventService := service.NewRubbishEventService(notificationService, rubbishEventRepository, configuration)
 
@@ -47,8 +53,7 @@ func main() {
 
 	cronScheduler.Start()
 
-	// Keep the program alive
-	select {}
+	telegramBot.Start(context.Background())
 }
 
 func retriable(taskId string, task func() error) error {

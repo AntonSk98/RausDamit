@@ -9,9 +9,24 @@ import (
 )
 
 type Config struct {
-	Timezone string `yaml:"timezone"`
-	Calendar string `yaml:"calendar"`
-	Email    Email  `yaml:"email"`
+	Timezone        string          `yaml:"timezone"`
+	Calendar        string          `yaml:"calendar"`
+	CalendarColumns CalendarColumns `yaml:"calendarColumns"`
+	Telegram        Telegram        `yaml:"telegram"`
+	Email           Email           `yaml:"email"`
+}
+
+type CalendarColumns struct {
+	City     string `yaml:"city"`
+	District string `yaml:"district"`
+	Location string `yaml:"location"`
+	Fraction string `yaml:"fraction"`
+	Date     string `yaml:"date"`
+}
+
+type Telegram struct {
+	Token  string `yaml:"token"`
+	UserID string `yaml:"userId"`
 }
 
 type Email struct {

@@ -1,87 +1,75 @@
 package repository
 
 import (
-	"encoding/csv"
+	"bytes"
+	"errors"
+	"fmt"
 	"log"
-	"net/http"
+	"os"
 	"raus-damit/config"
+	"sync"
 	"time"
 )
 
 type RubbishEventRepository struct {
-	Events []RubbishEvent
+	mu      sync.RWMutex
+	events  []RubbishEvent
+	path    string
+	columns config.CalendarColumns
 }
 
-func NewRubbishEventRepository(config *config.Config) *RubbishEventRepository {
-	records := readRubbishCalendar(config.Calendar)
-	rubbishEvents := parseRubbishEvents(records)
-	return &RubbishEventRepository{
-		Events: rubbishEvents,
+func NewRubbishEventRepository(cfg *config.Config) *RubbishEventRepository {
+	repo := &RubbishEventRepository{path: cfg.Calendar, columns: cfg.CalendarColumns}
+
+	file, err := os.Open(cfg.Calendar)
+	if errors.Is(err, os.ErrNotExist) {
+		log.Printf("Warning: calendar file %q not found; starting without a calendar", cfg.Calendar)
+		return repo
 	}
+	if err != nil {
+		log.Fatalf("open calendar %q: %v", cfg.Calendar, err)
+	}
+	defer file.Close()
+
+	repo.events, err = parseCalendar(file, cfg.CalendarColumns)
+	if err != nil {
+		log.Printf("Warning: cannot read calendar %q; starting without a calendar: %v", cfg.Calendar, err)
+		return repo
+	}
+	return repo
 }
 
 func (re *RubbishEventRepository) Find(from, to time.Time) []RubbishEvent {
-	if len(re.Events) == 0 {
-		return []RubbishEvent{}
-	}
+	re.mu.RLock()
+	defer re.mu.RUnlock()
 
 	var inRange []RubbishEvent
-	for _, event := range re.Events {
+	for _, event := range re.events {
 		if event.isBetween(from, to) {
 			inRange = append(inRange, event)
 		}
 	}
-
+	if inRange == nil {
+		return []RubbishEvent{}
+	}
 	return inRange
 }
 
-func readRubbishCalendar(url string) [][]string {
-	resp, err := http.Get(url)
+// ErrInvalidCalendar identifies CSV validation errors that can be shown to the uploader.
+var ErrInvalidCalendar = errors.New("invalid calendar")
+
+func (re *RubbishEventRepository) Replace(data []byte) error {
+	events, err := parseCalendar(bytes.NewReader(data), re.columns)
 	if err != nil {
-		log.Fatal(err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		log.Fatalf("Failed to fetch file: %s", resp.Status)
+		return fmt.Errorf("%w: %v", ErrInvalidCalendar, err)
 	}
 
-	reader := csv.NewReader(resp.Body)
-	records, err := reader.ReadAll()
-	if err != nil {
-		log.Fatal(err)
+	re.mu.Lock()
+	defer re.mu.Unlock()
+
+	if err := os.WriteFile(re.path, data, 0600); err != nil {
+		return fmt.Errorf("write calendar file: %w", err)
 	}
-
-	return records
-}
-
-func parseRubbishEvents(records [][]string) []RubbishEvent {
-	var rubbishEvents []RubbishEvent
-	for i, row := range records {
-		if i == 0 {
-			// skip header row
-			continue
-		}
-		if len(row) < 5 {
-			continue
-		}
-
-		newRubbishEventCommand := NewRubbishEventCommand{
-			City:     row[0],
-			District: row[1],
-			Location: row[2],
-			Fraction: row[3],
-			Date:     row[4],
-		}
-
-		rc, err := newRubbishEvent(newRubbishEventCommand)
-
-		if err != nil {
-			log.Fatal(err)
-		}
-
-		rubbishEvents = append(rubbishEvents, *rc)
-	}
-
-	return rubbishEvents
+	re.events = events
+	return nil
 }
