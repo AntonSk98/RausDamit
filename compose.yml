@@ -1,0 +1,16 @@
+services:
+  raus-damit:
+    image: ghcr.io/antonsk98/raus-damit:latest
+    restart: unless-stopped
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?Set TELEGRAM_BOT_TOKEN}
+      TELEGRAM_USER_ID: ${TELEGRAM_USER_ID:?Set TELEGRAM_USER_ID}
+      SENDER: ${SENDER:?Set SENDER}
+      RECIPIENTS: ${RECIPIENTS:?Set RECIPIENTS}
+      EMAIL_PASSWORD: ${EMAIL_PASSWORD:?Set EMAIL_PASSWORD}
+    volumes:
+      - raus-damit-data:/data
+
+volumes:
+  raus-damit-data:
+    name: raus-damit-data

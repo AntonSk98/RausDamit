@@ -7,8 +7,8 @@ calendarColumns:
   fraction: fraktion
   date: termin
 telegram:
-  token: "${TELEGRAM_BOT_TOKEN}"
-  userId: "${TELEGRAM_USER_ID}"
+  token: ${TELEGRAM_BOT_TOKEN}
+  userId: ${TELEGRAM_USER_ID}
 email:
   from: ${SENDER}
   recipients: ${RECIPIENTS}
