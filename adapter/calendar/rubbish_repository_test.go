@@ -1,10 +1,11 @@
-package repository
+package calendar
 
 import (
 	"errors"
 	"os"
 	"path/filepath"
 	"raus-damit/config"
+	"raus-damit/service"
 	"testing"
 	"time"
 )
@@ -23,9 +24,9 @@ func calendarConfig(path string) *config.Config {
 	return &config.Config{Calendar: path, CalendarColumns: testColumns}
 }
 
-func eventsOn(repo *RubbishEventRepository, day int) []RubbishEvent {
+func eventsOn(repo *RubbishEventRepository, day int) []service.RubbishEvent {
 	date := time.Date(2026, time.December, day, 0, 0, 0, 0, time.UTC)
-	return repo.Find(date, date)
+	return repo.FindOnDate(date)
 }
 
 func TestCalendarLoadsConfiguredColumnsInAnyOrder(t *testing.T) {
@@ -106,7 +107,7 @@ func TestInvalidUploadsKeepExistingCalendar(t *testing.T) {
 			}
 			cfg := calendarConfig(path)
 			repo := NewRubbishEventRepository(cfg)
-			if err := repo.Replace([]byte(tc.csv)); !errors.Is(err, ErrInvalidCalendar) {
+			if err := repo.Replace([]byte(tc.csv)); !errors.Is(err, service.ErrInvalidCalendar) {
 				t.Fatalf("expected invalid calendar error, got %v", err)
 			}
 			for _, current := range []*RubbishEventRepository{repo, NewRubbishEventRepository(cfg)} {
@@ -139,6 +140,7 @@ func TestFailedUploadKeepsCurrentReminders(t *testing.T) {
 	if err := os.Mkdir(dir, 0700); err != nil {
 		t.Fatal(err)
 	}
+
 	path := filepath.Join(dir, "calendar.csv")
 	if err := os.WriteFile(path, []byte(oldCalendar), 0600); err != nil {
 		t.Fatal(err)
@@ -153,5 +155,25 @@ func TestFailedUploadKeepsCurrentReminders(t *testing.T) {
 	events := eventsOn(repo, 25)
 	if len(events) != 1 || events[0].Fraction != "Paper" {
 		t.Fatalf("expected current reminders to remain available, got %+v", events)
+	}
+}
+
+func TestFindNextIncludesTodayAndAllFractionsOnEarliestDate(t *testing.T) {
+	repo := &RubbishEventRepository{events: []service.RubbishEvent{
+		{Date: time.Date(2026, 12, 27, 0, 0, 0, 0, time.UTC), Fraction: "Later"},
+		{Date: time.Date(2026, 12, 25, 0, 0, 0, 0, time.UTC), Fraction: "Paper"},
+		{Date: time.Date(2026, 12, 24, 0, 0, 0, 0, time.UTC), Fraction: "Past"},
+		{Date: time.Date(2026, 12, 25, 0, 0, 0, 0, time.UTC), Fraction: "Glass"},
+	}}
+	events := repo.FindNext(time.Date(2026, 12, 25, 0, 0, 0, 0, time.UTC))
+	if len(events) != 2 || events[0].Fraction != "Paper" || events[1].Fraction != "Glass" {
+		t.Fatalf("expected both collections today, got %+v", events)
+	}
+	events = repo.FindNext(time.Date(2026, 12, 26, 0, 0, 0, 0, time.UTC))
+	if len(events) != 1 || events[0].Fraction != "Later" {
+		t.Fatalf("expected the next future collection, got %+v", events)
+	}
+	if events := repo.FindNext(time.Date(2026, 12, 28, 0, 0, 0, 0, time.UTC)); len(events) != 0 {
+		t.Fatalf("expected no future collections, got %+v", events)
 	}
 }

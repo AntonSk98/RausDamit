@@ -7,8 +7,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"raus-damit/adapter/calendar"
 	"raus-damit/config"
-	"raus-damit/repository"
+	"raus-damit/service"
 	"strings"
 	"testing"
 	"time"
@@ -19,13 +20,16 @@ import (
 
 type fakeClient struct {
 	messages  []string
+	chatIDs   []int64
 	data      []byte
 	downloads int
+	sendErr   error
 }
 
-func (c *fakeClient) send(_ context.Context, _ int64, text string) error {
+func (c *fakeClient) send(_ context.Context, chatID int64, text string) error {
 	c.messages = append(c.messages, text)
-	return nil
+	c.chatIDs = append(c.chatIDs, chatID)
+	return c.sendErr
 }
 
 func (c *fakeClient) download(_ context.Context, _ *models.Document) ([]byte, error) {
@@ -34,8 +38,15 @@ func (c *fakeClient) download(_ context.Context, _ *models.Document) ([]byte, er
 }
 
 type fakeStore struct {
-	data []byte
-	err  error
+	data   []byte
+	err    error
+	events []service.RubbishEvent
+	from   time.Time
+}
+
+func (s *fakeStore) FindNext(from time.Time) []service.RubbishEvent {
+	s.from = from
+	return s.events
 }
 
 func (s *fakeStore) Replace(data []byte) error {
@@ -48,7 +59,7 @@ func (s *fakeStore) Replace(data []byte) error {
 
 func testBot(t *testing.T, client client, store calendarStore) *bot.Bot {
 	t.Helper()
-	h := &handler{userID: 42, client: client, store: store}
+	h := &handler{userID: 42, client: client, store: store, timezone: "Europe/Berlin"}
 	b, err := bot.New("test-token", bot.WithSkipGetMe(), bot.WithNotAsyncHandlers(),
 		bot.WithMiddlewares(h.authorize), bot.WithDefaultHandler(func(context.Context, *bot.Bot, *models.Update) {}))
 	if err != nil {
@@ -79,6 +90,67 @@ func TestUploadCommandExplainsHowToUpdateCalendar(t *testing.T) {
 	}
 }
 
+func TestNextCommandRepliesWithAllCollectionsOnTheNextDate(t *testing.T) {
+	client := &fakeClient{}
+	date := time.Date(2026, time.December, 25, 0, 0, 0, 0, time.UTC)
+	store := &fakeStore{events: []service.RubbishEvent{
+		{Date: date, Fraction: "Paper"}, {Date: date, Fraction: "Glass"},
+	}}
+	b := testBot(t, client, store)
+	message := privateMessage(42)
+	message.Text = "/next"
+	message.Entities = []models.MessageEntity{{Type: models.MessageEntityTypeBotCommand, Length: len(message.Text)}}
+
+	b.ProcessUpdate(context.Background(), &models.Update{Message: message})
+	if len(client.messages) != 1 || !strings.Contains(client.messages[0], "2026-12-25") ||
+		!strings.Contains(client.messages[0], "Paper") || !strings.Contains(client.messages[0], "Glass") {
+		t.Fatalf("expected next collection date and both fractions, got %v", client.messages)
+	}
+	localNow := time.Now().In(mustLoadLocation(t, "Europe/Berlin"))
+	expected := time.Date(localNow.Year(), localNow.Month(), localNow.Day(), 0, 0, 0, 0, time.UTC)
+	if !store.from.Equal(expected) {
+		t.Fatalf("expected search to include today %s, got %s", expected, store.from)
+	}
+}
+
+func mustLoadLocation(t *testing.T, name string) *time.Location {
+	t.Helper()
+	location, err := time.LoadLocation(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return location
+}
+
+func TestNextCommandReportsWhenThereAreNoUpcomingCollections(t *testing.T) {
+	client := &fakeClient{}
+	b := testBot(t, client, &fakeStore{})
+	message := privateMessage(42)
+	message.Text = "/next"
+	message.Entities = []models.MessageEntity{{Type: models.MessageEntityTypeBotCommand, Length: len(message.Text)}}
+
+	b.ProcessUpdate(context.Background(), &models.Update{Message: message})
+	if len(client.messages) != 1 || !strings.Contains(client.messages[0], "No upcoming") {
+		t.Fatalf("expected no upcoming collection message, got %v", client.messages)
+	}
+}
+
+func TestNextCommandIgnoresOtherUsersAndGroupChats(t *testing.T) {
+	client := &fakeClient{}
+	b := testBot(t, client, &fakeStore{})
+	for _, message := range []*models.Message{privateMessage(99), privateMessage(42)} {
+		if message.From.ID == 42 {
+			message.Chat.Type = models.ChatTypeGroup
+		}
+		message.Text = "/next"
+		message.Entities = []models.MessageEntity{{Type: models.MessageEntityTypeBotCommand, Length: len(message.Text)}}
+		b.ProcessUpdate(context.Background(), &models.Update{Message: message})
+	}
+	if len(client.messages) != 0 {
+		t.Fatalf("unexpected replies to unauthorized users: %v", client.messages)
+	}
+}
+
 func TestOnlyConfiguredUserCanUploadCalendar(t *testing.T) {
 	client := &fakeClient{data: []byte("calendar")}
 	store := &fakeStore{}
@@ -105,14 +177,14 @@ func TestCalendarCanBeUploadedWithoutCommand(t *testing.T) {
 			City: "ort", District: "ortsteil", Location: "standort", Fraction: "fraktion", Date: "termin",
 		},
 	}
-	store := repository.NewRubbishEventRepository(cfg)
+	store := calendar.NewRubbishEventRepository(cfg)
 	b := testBot(t, client, store)
 	message := privateMessage(42)
 	message.Document = &models.Document{}
 
 	b.ProcessUpdate(context.Background(), &models.Update{Message: message})
 	date := time.Date(2026, time.December, 25, 0, 0, 0, 0, time.UTC)
-	events := store.Find(date, date)
+	events := store.FindOnDate(date)
 	if len(events) != 1 || events[0].Fraction != "Paper" {
 		t.Fatalf("expected the uploaded collection, got %+v", events)
 	}
@@ -123,7 +195,7 @@ func TestCalendarCanBeUploadedWithoutCommand(t *testing.T) {
 
 func TestInvalidCalendarUploadExplainsTheProblem(t *testing.T) {
 	client := &fakeClient{data: []byte("invalid calendar")}
-	store := &fakeStore{err: fmt.Errorf("%w: missing column", repository.ErrInvalidCalendar)}
+	store := &fakeStore{err: fmt.Errorf("%w: missing column", service.ErrInvalidCalendar)}
 	b := testBot(t, client, store)
 	message := privateMessage(42)
 	message.Document = &models.Document{}
@@ -170,7 +242,7 @@ func TestBotRequiresTokenAndAuthorizedUser(t *testing.T) {
 	for _, cfg := range []config.Telegram{
 		{UserID: "42"}, {Token: "token"}, {Token: "token", UserID: "-1"},
 	} {
-		if _, err := New(cfg, nil); err == nil {
+		if _, err := New(cfg, nil, "Europe/Berlin"); err == nil {
 			t.Fatalf("expected invalid Telegram configuration to fail")
 		}
 	}

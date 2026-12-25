@@ -1,7 +1,8 @@
-package repository
+package calendar
 
 import (
 	"errors"
+	"raus-damit/service"
 	"regexp"
 	"time"
 )
@@ -14,15 +15,7 @@ type NewRubbishEventCommand struct {
 	Date     string
 }
 
-type RubbishEvent struct {
-	City     string
-	District string
-	Location string
-	Fraction string
-	Date     time.Time
-}
-
-func newRubbishEvent(command NewRubbishEventCommand) (*RubbishEvent, error) {
+func newRubbishEvent(command NewRubbishEventCommand) (*service.RubbishEvent, error) {
 	re := regexp.MustCompile(`\d{2}\.\d{2}\.\d{4}`)
 	dateStr := re.FindString(command.Date)
 
@@ -35,7 +28,7 @@ func newRubbishEvent(command NewRubbishEventCommand) (*RubbishEvent, error) {
 		return nil, err
 	}
 
-	rubbishEvent := &RubbishEvent{
+	rubbishEvent := &service.RubbishEvent{
 		City:     command.City,
 		District: command.District,
 		Location: command.Location,
@@ -44,8 +37,4 @@ func newRubbishEvent(command NewRubbishEventCommand) (*RubbishEvent, error) {
 	}
 
 	return rubbishEvent, nil
-}
-
-func (event *RubbishEvent) isBetween(from time.Time, to time.Time) bool {
-	return !event.Date.Before(from) && !event.Date.After(to)
 }

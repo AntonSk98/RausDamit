@@ -2,27 +2,31 @@ package service
 
 import (
 	"log"
-	"raus-damit/config"
-	"raus-damit/repository"
+	"time"
 )
 
+type RubbishEventRepository interface {
+	FindOnDate(time.Time) []RubbishEvent
+	FindBetween(time.Time, time.Time) []RubbishEvent
+}
+
 type RubbishEventService struct {
-	rubbishEventRepository *repository.RubbishEventRepository
-	config                 *config.Config
+	rubbishEventRepository RubbishEventRepository
+	timezone               string
 	notificationService    *NotificationService
 }
 
 func NewRubbishEventService(notificationService *NotificationService,
-	rubbishEventRepository *repository.RubbishEventRepository,
-	config *config.Config) *RubbishEventService {
+	rubbishEventRepository RubbishEventRepository,
+	timezone string) *RubbishEventService {
 
-	return &RubbishEventService{rubbishEventRepository, config, notificationService}
+	return &RubbishEventService{rubbishEventRepository, timezone, notificationService}
 }
 
 func (service *RubbishEventService) NotifyDailyRubbishCollection() error {
-	now := DateNow(service.config.Timezone)
-	tomorrow := PlusDays(now, 1)
-	events := service.rubbishEventRepository.Find(now, tomorrow)
+	today := CalendarDate(DateNow(service.timezone))
+	tomorrow := PlusDays(today, 1)
+	events := service.rubbishEventRepository.FindOnDate(tomorrow)
 
 	if len(events) == 0 {
 		log.Println("📭 No rubbish collection scheduled for tomorrow.")
@@ -34,9 +38,9 @@ func (service *RubbishEventService) NotifyDailyRubbishCollection() error {
 }
 
 func (service *RubbishEventService) NotifyWeeklyRubbishCollection() error {
-	now := DateNow(service.config.Timezone)
-	nextWeek := PlusDays(now, 7)
-	events := service.rubbishEventRepository.Find(now, nextWeek)
+	today := CalendarDate(DateNow(service.timezone))
+	nextWeek := PlusDays(today, 7)
+	events := service.rubbishEventRepository.FindBetween(PlusDays(today, 1), nextWeek)
 
 	if len(events) == 0 {
 		log.Println("📭 No rubbish collection scheduled in the next 7 days.")
@@ -45,8 +49,4 @@ func (service *RubbishEventService) NotifyWeeklyRubbishCollection() error {
 
 	notification := NewRubbishCollectionNotification(WEEKLY_RUBBISH_REMINDER, events)
 	return service.notificationService.Notify(notification)
-}
-
-func (service *RubbishEventService) NotifyReplaceCalendar() error {
-	return service.notificationService.NotifyCalendarReplacement()
 }

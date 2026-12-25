@@ -48,17 +48,3 @@ email:
 
         Liabe Grüaß
         Dei RausDamit-Team
-
-    replace_calendar_reminder:
-      subject: "Zeit, den Müllkalender auszutauschen"
-      templateContent: |
-        Servus,
-
-        dein aktueller Müllkalender is bald nimma g'gültig.
-
-        Hol da bitte bald an neien Kalender fürs nächste Jahr, damit'd immer weißt, wann's wieder soweit is.
-
-        Merci, dass du mit'm Kalender am Ball bleibst!
-
-        Pfiat di  
-        Dei RausDamit-Team

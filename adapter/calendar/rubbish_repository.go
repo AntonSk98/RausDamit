@@ -1,4 +1,4 @@
-package repository
+package calendar
 
 import (
 	"bytes"
@@ -7,13 +7,14 @@ import (
 	"log"
 	"os"
 	"raus-damit/config"
+	"raus-damit/service"
 	"sync"
 	"time"
 )
 
 type RubbishEventRepository struct {
 	mu      sync.RWMutex
-	events  []RubbishEvent
+	events  []service.RubbishEvent
 	path    string
 	columns config.CalendarColumns
 }
@@ -39,29 +40,49 @@ func NewRubbishEventRepository(cfg *config.Config) *RubbishEventRepository {
 	return repo
 }
 
-func (re *RubbishEventRepository) Find(from, to time.Time) []RubbishEvent {
+func (re *RubbishEventRepository) FindOnDate(date time.Time) []service.RubbishEvent {
+	return re.FindBetween(date, date)
+}
+
+func (re *RubbishEventRepository) FindBetween(from, to time.Time) []service.RubbishEvent {
 	re.mu.RLock()
 	defer re.mu.RUnlock()
 
-	var inRange []RubbishEvent
+	var inRange []service.RubbishEvent
 	for _, event := range re.events {
-		if event.isBetween(from, to) {
+		if !event.Date.Before(from) && !event.Date.After(to) {
 			inRange = append(inRange, event)
 		}
 	}
 	if inRange == nil {
-		return []RubbishEvent{}
+		return []service.RubbishEvent{}
 	}
 	return inRange
 }
 
-// ErrInvalidCalendar identifies CSV validation errors that can be shown to the uploader.
-var ErrInvalidCalendar = errors.New("invalid calendar")
+// FindNext returns all collections on the earliest date on or after from.
+func (re *RubbishEventRepository) FindNext(from time.Time) []service.RubbishEvent {
+	re.mu.RLock()
+	defer re.mu.RUnlock()
+
+	var next []service.RubbishEvent
+	for _, event := range re.events {
+		if event.Date.Before(from) {
+			continue
+		}
+		if len(next) == 0 || event.Date.Before(next[0].Date) {
+			next = []service.RubbishEvent{event}
+		} else if event.Date.Equal(next[0].Date) {
+			next = append(next, event)
+		}
+	}
+	return next
+}
 
 func (re *RubbishEventRepository) Replace(data []byte) error {
 	events, err := parseCalendar(bytes.NewReader(data), re.columns)
 	if err != nil {
-		return fmt.Errorf("%w: %v", ErrInvalidCalendar, err)
+		return fmt.Errorf("%w: %v", service.ErrInvalidCalendar, err)
 	}
 
 	re.mu.Lock()

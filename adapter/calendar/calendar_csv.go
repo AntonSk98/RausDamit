@@ -1,10 +1,11 @@
-package repository
+package calendar
 
 import (
 	"encoding/csv"
 	"fmt"
 	"io"
 	"raus-damit/config"
+	"raus-damit/service"
 )
 
 func columnNames(columns config.CalendarColumns) []string {
@@ -24,7 +25,7 @@ func findColumnIndexes(header []string, columns config.CalendarColumns) (map[str
 	return indices, nil
 }
 
-func parseCalendarRow(record []string, indices map[string]int, columns config.CalendarColumns) (*RubbishEvent, error) {
+func parseCalendarRow(record []string, indices map[string]int, columns config.CalendarColumns) (*service.RubbishEvent, error) {
 	return newRubbishEvent(NewRubbishEventCommand{
 		City:     record[indices[columns.City]],
 		District: record[indices[columns.District]],
@@ -34,7 +35,7 @@ func parseCalendarRow(record []string, indices map[string]int, columns config.Ca
 	})
 }
 
-func parseCalendar(input io.Reader, columns config.CalendarColumns) ([]RubbishEvent, error) {
+func parseCalendar(input io.Reader, columns config.CalendarColumns) ([]service.RubbishEvent, error) {
 	reader := csv.NewReader(input)
 	header, err := reader.Read()
 	if err != nil {
@@ -45,7 +46,7 @@ func parseCalendar(input io.Reader, columns config.CalendarColumns) ([]RubbishEv
 		return nil, err
 	}
 
-	var events []RubbishEvent
+	var events []service.RubbishEvent
 	for row := 2; ; row++ {
 		record, err := reader.Read()
 		if err == io.EOF {

@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"log"
 	"os"
 	"strings"
@@ -70,11 +71,11 @@ func (template *Template) ResolveContent(templateVars map[string]string) string 
 	return content
 }
 
-func (config *Config) FindTemplateBy(templateType string) Template {
+func (config *Config) FindTemplateBy(templateType string) (Template, error) {
 	template, ok := config.Email.Templates[string(templateType)]
 	if !ok {
-		log.Fatalf("Template %s not found in configuration", templateType)
+		return Template{}, fmt.Errorf("template %s not found in configuration", templateType)
 	}
 
-	return template
+	return template, nil
 }

@@ -2,7 +2,6 @@ package service
 
 import (
 	"fmt"
-	"raus-damit/repository"
 	"strings"
 	"time"
 )
@@ -16,9 +15,6 @@ const (
 
 	// WEEKLY_RUBBISH_REMINDER sends a calendar with all collection dates for the week
 	WEEKLY_RUBBISH_REMINDER TemplateType = "weekly_rubbish_reminder"
-
-	// REPLACE_CALENDAR_REMINDER notifies to replace calendar for the new year
-	REPLACE_CALENDAR_REMINDER TemplateType = "replace_calendar_reminder"
 )
 
 type RubbishCollectionNotification struct {
@@ -31,7 +27,7 @@ type RubbishEventInfo struct {
 	RubbishType string
 }
 
-func NewRubbishCollectionNotification(templateType TemplateType, rubishEvents []repository.RubbishEvent) RubbishCollectionNotification {
+func NewRubbishCollectionNotification(templateType TemplateType, rubishEvents []RubbishEvent) RubbishCollectionNotification {
 	var rubbishEventInfos []RubbishEventInfo
 
 	for _, event := range rubishEvents {
