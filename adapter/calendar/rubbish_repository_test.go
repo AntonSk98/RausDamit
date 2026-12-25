@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"raus-damit/config"
 	"raus-damit/service"
+	"strings"
 	"testing"
 	"time"
 )
@@ -39,6 +40,34 @@ func TestCalendarLoadsConfiguredColumnsInAnyOrder(t *testing.T) {
 	events := eventsOn(NewRubbishEventRepository(calendarConfig(path)), 25)
 	if len(events) != 1 || events[0].City != "Munich" || events[0].Fraction != "Paper" {
 		t.Fatalf("unexpected collection events: %+v", events)
+	}
+}
+
+func TestParseCalendarSupportsUTF8AndISO88591(t *testing.T) {
+	tests := []struct {
+		name string
+		data string
+	}{
+		{
+			name: "UTF-8",
+			data: calendarHeader + "Munich,Central,Home,Restmüll,25.12.2026\n",
+		},
+		{
+			name: "ISO-8859-1",
+			data: calendarHeader + "Munich,Central,Home,Restm\xfc" + "ll,25.12.2026\n",
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			events, err := parseCalendar(strings.NewReader(test.data), testColumns)
+			if err != nil {
+				t.Fatalf("parse calendar: %v", err)
+			}
+			if len(events) != 1 || events[0].Fraction != "Restmüll" {
+				t.Fatalf("expected UTF-8 fraction Restmüll, got %+v", events)
+			}
+		})
 	}
 }
 

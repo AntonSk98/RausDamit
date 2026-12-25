@@ -16,13 +16,7 @@ sends reminders via Telegram and email.
 - A GMX email address and SMTP password, plus at least one recipient address.
   The default SMTP server is `mail.gmx.net:587`; to use another provider,
   change `config/config.yml` (and rebuild the image if using Docker).
-- A collection calendar CSV with the columns `ORT`, `ORTSTEIL`, `STANDORT`,
-  `FRAKTION`, and `TERMIN`. Dates must contain `DD.MM.YYYY`, for example:
-
-  ```csv
-  ORT,ORTSTEIL,STANDORT,FRAKTION,TERMIN
-  Munich,Central,Home,Paper,25.12.2026
-  ```
+- A collection calendar CSV matching the settings in `config/config.yml`.
 
 ## Start with Docker Compose
 
