@@ -44,34 +44,31 @@ email:
   smtpPort: "587"
   templates:
     daily_rubbish_reminder:
-      subject: "Morgen is Müllabfuhr - bittschee Tonn rausstelln"
+      subject: "Morgn is Müllabfuhr - Tonnen raus!"
       templateContent: |
-        Servus,
+        Servus! 👋
 
-        nur a kurze Erinnerung: morgen kimmt d'Müllabfuhr vorbei.
+        Morgn kimmt d'Müllabfuhr! De Tonnen san dran:
 
-        Des betrifft folgende Tonnen:
         {events}
 
-        Stell bittschee de passenden Tonnen heut no rechtzeitig raus, damit's morgen reibungslos klappt.
+        Stell's am besten heit no raus, dann bist für morgn bestens vorbereitet.
 
-        Vergelt's Gott und an scheena Abend!
+        Vergelt's Gott und an scheena Abend! 😊
 
         Liabe Grüaß
         Dei RausDamit-Team
 
     weekly_rubbish_reminder:
-      subject: "Müllabfuhr in da Woch - kurzer Überblick"
+      subject: "Dei Müllabfuhr-Überblick für de Woch"
       templateContent: |
-        Servus,
+        Servus! 👋
 
-        damit'd für de nächste Woch guad vorbereitet bist, do host an Überblick über de Müllabholungen:
+        Auf geht's in a neue Woch! Do san de Müllabholungen für de nächsten 7 Tog:
 
         {events}
 
-        Schau am besten kurz drüber, dann woaßt glei, welche Tonn wann dran is. So bleibt ois sauber und g'ordnet.
-
-        Dank da fürs Mitmachn und a guade Woch!
+        So woaßt glei, welche Tonn wann dran is. A scheene Woch und vergelt's Gott! 😊
 
         Liabe Grüaß
         Dei RausDamit-Team
