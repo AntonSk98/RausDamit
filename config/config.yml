@@ -1,11 +1,11 @@
 timezone: Europe/Berlin
 calendar: /data/calendar.csv
 calendarColumns:
-  city: ort
-  district: ortsteil
-  location: standort
-  fraction: fraktion
-  date: termin
+  city: ORT
+  district: ORTSTEIL
+  location: STANDORT
+  fraction: FRAKTION
+  date: TERMIN
 telegram:
   token: ${TELEGRAM_BOT_TOKEN}
   userId: ${TELEGRAM_USER_ID}

@@ -16,11 +16,11 @@ sends reminders via Telegram and email.
 - A GMX email address and SMTP password, plus at least one recipient address.
   The default SMTP server is `mail.gmx.net:587`; to use another provider,
   change `config/config.yml` (and rebuild the image if using Docker).
-- A collection calendar CSV with the columns `ort`, `ortsteil`, `standort`,
-  `fraktion`, and `termin`. Dates must contain `DD.MM.YYYY`, for example:
+- A collection calendar CSV with the columns `ORT`, `ORTSTEIL`, `STANDORT`,
+  `FRAKTION`, and `TERMIN`. Dates must contain `DD.MM.YYYY`, for example:
 
   ```csv
-  ort,ortsteil,standort,fraktion,termin
+  ORT,ORTSTEIL,STANDORT,FRAKTION,TERMIN
   Munich,Central,Home,Paper,25.12.2026
   ```
 

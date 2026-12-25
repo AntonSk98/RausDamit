@@ -209,12 +209,12 @@ func TestOnlyConfiguredUserCanUploadCalendar(t *testing.T) {
 }
 
 func TestCalendarCanBeUploadedWithoutCommand(t *testing.T) {
-	csv := "ort,ortsteil,standort,fraktion,termin\nMunich,Central,Home,Paper,25.12.2026\n"
+	csv := "ORT,ORTSTEIL,STANDORT,FRAKTION,TERMIN\nMunich,Central,Home,Paper,25.12.2026\n"
 	client := &fakeClient{data: []byte(csv)}
 	cfg := &config.Config{
 		Calendar: filepath.Join(t.TempDir(), "calendar.csv"),
 		CalendarColumns: config.CalendarColumns{
-			City: "ort", District: "ortsteil", Location: "standort", Fraction: "fraktion", Date: "termin",
+			City: "ORT", District: "ORTSTEIL", Location: "STANDORT", Fraction: "FRAKTION", Date: "TERMIN",
 		},
 	}
 	store := calendar.NewRubbishEventRepository(cfg)

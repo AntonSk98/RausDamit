@@ -11,11 +11,11 @@ import (
 )
 
 var testColumns = config.CalendarColumns{
-	City: "ort", District: "ortsteil", Location: "standort", Fraction: "fraktion", Date: "termin",
+	City: "ORT", District: "ORTSTEIL", Location: "STANDORT", Fraction: "FRAKTION", Date: "TERMIN",
 }
 
 const (
-	calendarHeader = "ort,ortsteil,standort,fraktion,termin\n"
+	calendarHeader = "ORT,ORTSTEIL,STANDORT,FRAKTION,TERMIN\n"
 	oldCalendar    = calendarHeader + "Munich,Central,Home,Paper,25.12.2026\n"
 	newCalendar    = calendarHeader + "Munich,Central,Home,Glass,26.12.2026\n"
 )
@@ -31,7 +31,7 @@ func eventsOn(repo *RubbishEventRepository, day int) []service.RubbishEvent {
 
 func TestCalendarLoadsConfiguredColumnsInAnyOrder(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "calendar.csv")
-	csv := "termin,fraktion,standort,ortsteil,ort,extra\n25.12.2026,Paper,Home,Central,Munich,value\n"
+	csv := "TERMIN,FRAKTION,STANDORT,ORTSTEIL,ORT,extra\n25.12.2026,Paper,Home,Central,Munich,value\n"
 	if err := os.WriteFile(path, []byte(csv), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -95,8 +95,8 @@ func TestInvalidUploadsKeepExistingCalendar(t *testing.T) {
 		name string
 		csv  string
 	}{
-		{"missing required column", "ort,ortsteil,standort,fraktion\nMunich,Central,Home,Paper\n"},
-		{"different capitalization", "ORT,ortsteil,standort,fraktion,termin\nMunich,Central,Home,Paper,25.12.2026\n"},
+		{"missing required column", "ORT,ORTSTEIL,STANDORT,FRAKTION\nMunich,Central,Home,Paper\n"},
+		{"different capitalization", "Ort,ORTSTEIL,STANDORT,FRAKTION,TERMIN\nMunich,Central,Home,Paper,25.12.2026\n"},
 		{"invalid date", calendarHeader + "Munich,Central,Home,Paper,invalid\n"},
 		{"malformed CSV", calendarHeader + "\"unterminated"},
 	} {
