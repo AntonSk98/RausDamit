@@ -26,8 +26,27 @@ type CalendarColumns struct {
 }
 
 type Telegram struct {
-	Token  string `yaml:"token"`
-	UserID string `yaml:"userId"`
+	Token    string           `yaml:"token"`
+	UserID   string           `yaml:"userId"`
+	Commands TelegramCommands `yaml:"commands"`
+	Messages TelegramMessages `yaml:"messages"`
+}
+
+type TelegramCommands struct {
+	Upload string `yaml:"upload"`
+	Next   string `yaml:"next"`
+}
+
+type TelegramMessages struct {
+	UploadInstructions string `yaml:"uploadInstructions"`
+	NextCollection     string `yaml:"nextCollection"`
+	NoUpcoming         string `yaml:"noUpcoming"`
+	DownloadError      string `yaml:"downloadError"`
+	InvalidCalendar    string `yaml:"invalidCalendar"`
+	SaveError          string `yaml:"saveError"`
+	UploadSuccess      string `yaml:"uploadSuccess"`
+	DailyReminder      string `yaml:"dailyReminder"`
+	WeeklyReminder     string `yaml:"weeklyReminder"`
 }
 
 type Email struct {

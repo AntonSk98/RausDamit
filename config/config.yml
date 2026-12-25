@@ -9,6 +9,33 @@ calendarColumns:
 telegram:
   token: ${TELEGRAM_BOT_TOKEN}
   userId: ${TELEGRAM_USER_ID}
+  commands:
+    upload: upload
+    next: next
+  messages:
+    uploadInstructions: "Servus! 👋 Schick ma einfach jederzeit dei Abfuhrkalender als CSV-Datei, dann aktualisier i ihn für di."
+    nextCollection: "Servus! 👋 Des is de nächste Müllabfuhr:\n\n{events}"
+    noUpcoming: "Grad is koa kommende Müllabfuhr im Kalender eingetragen. 😊"
+    downloadError: "Oje, i hab de Datei ned runterladen kenna. Sie darf höchstens {maxCalendarSizeMB} MB groß sei. Probier's bittschee no amoi."
+    invalidCalendar: "Oje, mit da CSV-Datei stimmt wos ned: {error}"
+    saveError: "Oje, i hab den Kalender ned speichern kenna. Probier's bittschee no amoi."
+    uploadSuccess: "Passt! 🎉 Dei neuer Abfuhrkalender is hochg'laden und aktiv."
+    dailyReminder: |-
+      Servus! 👋
+
+      Morgn kimmt d'Müllabfuhr! De Tonnen san dran:
+
+      {events}
+
+      Stell's am besten heit no raus. Vergelt's Gott! 😊
+    weeklyReminder: |-
+      Servus! 👋
+
+      Do kimmt dei Müllabfuhr-Überblick für de nächsten 7 Tog:
+
+      {events}
+
+      So bist bestens vorbereitet. A scheene Woch! 😊
 email:
   from: ${SENDER}
   recipients: ${RECIPIENTS}

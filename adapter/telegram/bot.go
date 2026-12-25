@@ -16,9 +16,10 @@ import (
 )
 
 type Bot struct {
-	bot    *bot.Bot
-	client client
-	userID int64
+	bot      *bot.Bot
+	client   client
+	userID   int64
+	messages config.TelegramMessages
 }
 
 func New(cfg config.Telegram, store calendarStore, timezone string) (*Bot, error) {
@@ -29,8 +30,7 @@ func New(cfg config.Telegram, store calendarStore, timezone string) (*Bot, error
 	if err != nil || userID <= 0 {
 		return nil, errors.New("TELEGRAM_USER_ID must be a positive numeric user ID")
 	}
-
-	h := &handler{userID: userID, store: store, timezone: timezone}
+	h := &handler{userID: userID, store: store, timezone: timezone, commands: cfg.Commands, messages: cfg.Messages}
 	b, err := bot.New(cfg.Token,
 		bot.WithWorkers(1),
 		bot.WithNotAsyncHandlers(),
@@ -45,7 +45,7 @@ func New(cfg config.Telegram, store calendarStore, timezone string) (*Bot, error
 	}
 	h.client = &telegramClient{bot: b, http: &http.Client{Timeout: 30 * time.Second}}
 	h.registerHandlers(b)
-	return &Bot{bot: b, client: h.client, userID: userID}, nil
+	return &Bot{bot: b, client: h.client, userID: userID, messages: cfg.Messages}, nil
 }
 
 func (b *Bot) Start(ctx context.Context) {
